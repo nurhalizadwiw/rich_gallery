@@ -85,4 +85,7 @@ Route::middleware('auth:admin')->group(function () {
     Route::get('/admin/dashboard', function () {
         return view('admin.dashboard');
     })->name('admin.dashboard');
+
+    Route::get('/pesanan/kuota-tanggal', [PelangganPesananController::class, 'quotaDates'])
+    ->name('pelanggan.pesanan.kuota-tanggal');
 });

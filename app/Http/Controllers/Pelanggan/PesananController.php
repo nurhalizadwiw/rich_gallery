@@ -10,6 +10,7 @@ use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\Produk;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,51 @@ class PesananController extends Controller
             'harga' => $this->unitPrice($produk),
             'isCustom' => $this->isCustom($produk),
         ]);
+    }
+
+    public function quotaDates(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'month' => ['nullable', 'date_format:Y-m'],
+        ]);
+
+        $month = $validated['month'] ?? now()->format('Y-m');
+        $start = CarbonImmutable::createFromFormat('!Y-m', $month)->startOfMonth();
+        $end = $start->endOfMonth();
+
+        $bookedCounts = Pesanan::query()
+            ->countsTowardQuota()
+            ->whereBetween('tgl_waktu_delivery_pickup', [
+                $start->format('Y-m-d 00:00:00'),
+                $end->format('Y-m-d 23:59:59'),
+            ])
+            ->selectRaw('DATE(tgl_waktu_delivery_pickup) as day, COUNT(*) as total')
+            ->groupByRaw('DATE(tgl_waktu_delivery_pickup)')
+            ->pluck('total', 'day');
+
+        $quotas = KuotaHarian::query()
+            ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+            ->get()
+            ->keyBy('tanggal');
+
+        $dates = [];
+        for ($cursor = $start; $cursor <= $end; $cursor = $cursor->addDay()) {
+            $key = $cursor->toDateString();
+            $used = (int) ($bookedCounts[$key] ?? 0);
+            $record = $quotas->get($key);
+            $limit = (int) ($record?->max_kuota ?? KuotaHarian::DEFAULT_MAX_KUOTA);
+            $isFull = ($record?->status_kuota === 'Penuh') || ($used >= $limit);
+
+            $dates[$key] = [
+                'date' => $key,
+                'used' => $used,
+                'limit' => $limit,
+                'remaining' => max(0, $limit - $used),
+                'is_full' => $isFull,
+            ];
+        }
+
+        return response()->json(['dates' => $dates]);
     }
 
     public function store(Request $request, Produk $produk): RedirectResponse
@@ -135,11 +181,12 @@ class PesananController extends Controller
                 $usedQuota = Pesanan::query()
                     ->countsTowardQuota()
                     ->whereDate('tgl_waktu_delivery_pickup', $date)
+                    ->lockForUpdate()
                     ->count();
 
-                if ($usedQuota >= $quota->max_kuota) {
+                if ($quota->status_kuota === 'Penuh' || $usedQuota >= $quota->max_kuota) {
                     throw ValidationException::withMessages([
-                        'tgl_waktu_delivery_pickup' => 'Kuota pesanan pada tanggal tersebut sudah penuh.',
+                        'tgl_waktu_delivery_pickup' => 'Kuota pesanan pada tanggal tersebut sudah penuh. Silakan pilih tanggal lain.',
                     ]);
                 }
 
@@ -204,13 +251,14 @@ class PesananController extends Controller
                     $lockedProduct->decrement('jumlah_stok', $quantity);
                 }
 
-                if ($validated['metode_pembayaran'] === 'transfer') {
-                    $usedQuota++;
-                }
+                $actualUsedQuota = Pesanan::query()
+                    ->countsTowardQuota()
+                    ->whereDate('tgl_waktu_delivery_pickup', $date)
+                    ->count();
 
                 $quota->update([
-                    'kuota_terpakai' => $usedQuota,
-                    'status_kuota' => $usedQuota >= $quota->max_kuota ? 'Penuh' : 'Tersedia',
+                    'kuota_terpakai' => $actualUsedQuota,
+                    'status_kuota' => $actualUsedQuota >= $quota->max_kuota ? 'Penuh' : 'Tersedia',
                 ]);
 
                 return $order;

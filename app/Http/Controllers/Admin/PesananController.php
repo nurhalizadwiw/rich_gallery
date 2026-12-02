@@ -25,6 +25,7 @@ class PesananController extends Controller
     private const EDITABLE_ORDER_STATUSES = [
         'Menunggu Konfirmasi',
         'Diproses/Dibuat',
+        'Siap Dikirim / Siap Diambil',
         'Siap Dikirim',
         'Selesai',
     ];
@@ -297,7 +298,7 @@ class PesananController extends Controller
         return back()->with('success', $message);
     }
 
-    public function updateStatus(Request $request, Pesanan $pesanan): JsonResponse
+public function updateStatus(Request $request, Pesanan $pesanan): JsonResponse
     {
         $validated = $request->validate([
             'status' => ['required', Rule::in(self::EDITABLE_ORDER_STATUSES)],
@@ -310,13 +311,6 @@ class PesananController extends Controller
                 ->whereKey($pesanan->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            if ($validated['status'] === 'Siap Dikirim'
-                && Str::lower(trim($lockedOrder->lokasi_kirim)) === 'ambil di toko') {
-                throw ValidationException::withMessages([
-                    'status' => 'Status Siap Dikirim hanya dapat digunakan untuk pesanan yang diantar.',
-                ]);
-            }
 
             $paidAmountCents = $this->paidAmountCents($lockedOrder);
             $totalAmountCents = $this->amountInCents($lockedOrder->total_pesanan);
@@ -331,7 +325,15 @@ class PesananController extends Controller
                 ]);
             }
 
-            if (in_array($validated['status'], ['Siap Dikirim', 'Selesai'], true)
+            $isReadyStatus = in_array($validated['status'], ['Siap Dikirim / Siap Diambil', 'Siap Dikirim'], true);
+
+            if ($isReadyStatus && $paidAmountCents < $totalAmountCents) {
+                throw ValidationException::withMessages([
+                    'status' => 'Pesanan harus lunas sebelum ditandai siap dikirim atau siap diambil.',
+                ]);
+            }
+
+            if ($validated['status'] === 'Selesai'
                 && $paidAmountCents < $totalAmountCents) {
                 throw ValidationException::withMessages([
                     'status' => 'Pesanan harus lunas sebelum diserahkan ke kurir atau diselesaikan.',

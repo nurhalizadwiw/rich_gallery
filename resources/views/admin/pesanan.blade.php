@@ -104,6 +104,7 @@
                         <th scope="col" class="p-4">Pembayaran</th>
                         <th scope="col" class="p-4">Status Pembayaran</th>
                         <th scope="col" class="p-4">Status Pesanan</th>
+                        <th scope="col" class="p-4"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-xs">
@@ -199,190 +200,192 @@
         @endif
     </section>
 
-    <div x-show="modalOpen" x-cloak @keydown.escape.window="modalOpen = false"
-         @click.self="modalOpen = false"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-        <section role="dialog" aria-modal="true" aria-labelledby="order-detail-title"
-                 class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl md:p-8">
-            <div class="flex items-start justify-between border-b pb-4">
-                <div>
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-brand-500" x-text="order ? order.code : 'Detail pesanan'"></p>
-                    <h3 id="order-detail-title" class="mt-1 text-xl font-bold text-gray-900">Detail pesanan</h3>
-                    <p class="mt-1 text-xs text-gray-500">Informasi pesanan dan komposisi tersimpan.</p>
-                </div>
-                <button type="button" @click="modalOpen = false" aria-label="Tutup detail"
-                        class="text-xl font-bold text-gray-400 hover:text-gray-700">✕</button>
-            </div>
-
-            <p x-show="loading" class="py-10 text-center text-sm text-gray-500">Memuat detail pesanan...</p>
-            <p x-show="errorMessage" x-text="errorMessage" role="alert"
-               class="my-4 rounded-xl bg-red-50 p-3 text-sm text-red-700"></p>
-
-            <div x-show="order && !loading" class="space-y-5">
-                <div class="grid grid-cols-1 gap-4 py-4 text-xs md:grid-cols-2">
-                    <div class="space-y-1">
-                        <p class="font-bold text-sm" x-text="order ? order.customer.name : ''"></p>
-                        <p class="text-gray-500" x-text="order ? order.customer.email : ''"></p>
-                        <p class="text-gray-500" x-text="order ? order.customer.phone : ''"></p>
-                        <p class="text-gray-500" x-text="order ? order.customer.address : ''"></p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="font-bold text-sm" x-text="order ? order.type : ''"></p>
-                        <p class="text-gray-700" x-text="order ? order.location : ''"></p>
-                        <p class="text-gray-500" x-text="order ? formatDate(order.delivery_at) : ''"></p>
-                        <p class="text-gray-500" x-text="order ? `Status pesanan: ${order.status}` : ''"></p>
-                        <p class="text-gray-500" x-text="order ? `Pembayaran: ${order.payment_status}` : ''"></p>
-                        <p class="text-gray-500" x-show="order && order.payment"
-                           x-text="order && order.payment ? `${order.payment.method} · Dibayar ${formatMoney(order.payment.amount)} · Sisa ${formatMoney(order.payment.balance)}` : ''"></p>
-                    </div>
-                </div>
-
-                <div class="space-y-3 rounded-xl border border-gray-100 p-4">
-                    <label for="order-status" class="block text-xs font-semibold text-gray-700">Status pesanan</label>
-                    <div class="flex flex-wrap gap-2">
-                        <select id="order-status" x-model="statusDraft"
-                                class="min-w-52 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs">
-                            <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
-                            <option value="Diproses/Dibuat">Dibuat / Diproses</option>
-                            <option value="Siap Dikirim / Siap Diambil" :disabled="!order || !order.is_delivery">Siap Dikirim / Siap Diambil</option>
-                            <option value="Selesai">Selesai</option>
-                        </select>
-                        <button type="button" @click="saveOrderStatus()" :disabled="savingStatus || !order"
-                                class="rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-                            <span x-text="savingStatus ? 'Menyimpan...' : 'Simpan status'"></span>
-                        </button>
-                    </div>
-                    <p x-show="statusSuccessMessage" x-text="statusSuccessMessage" role="status"
-                       class="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-700"></p>
-                </div>
-
-                <section x-show="order && order.payment && order.payment.is_cash"
-                         class="space-y-3 rounded-xl border border-gray-100 p-4">
+    <template x-teleport="body">
+        <div x-show="modalOpen" x-cloak @keydown.escape.window="modalOpen = false"
+             @click.self="modalOpen = false"
+             class="fixed inset-0 z-50 flex h-screen w-screen items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+            <section role="dialog" aria-modal="true" aria-labelledby="order-detail-title"
+                     class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl md:p-8">
+                <div class="flex items-start justify-between border-b pb-4">
                     <div>
-                        <h4 class="text-xs font-bold text-gray-800">Pencatatan DP tunai di toko</h4>
-                        <p class="mt-1 text-[11px] text-gray-500">
-                            Catat transaksi setelah uang benar-benar diterima. DP ditetapkan 50% dari total produk; ongkir tetap terpisah.
-                        </p>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-brand-500" x-text="order ? order.code : 'Detail pesanan'"></p>
+                        <h3 id="order-detail-title" class="mt-1 text-xl font-bold text-gray-900">Detail pesanan</h3>
+                        <p class="mt-1 text-xs text-gray-500">Informasi pesanan dan komposisi tersimpan.</p>
                     </div>
-
-                    <template x-for="(payment, index) in order.payment.history" :key="`${payment.stage}-${index}`">
-                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-[11px]">
-                            <span x-text="[payment.stage || 'Pembayaran', payment.method, payment.status, payment.recorded_by].filter(Boolean).join(' · ')"></span>
-                            <span class="font-semibold" x-text="formatMoney(payment.amount)"></span>
-                        </div>
-                    </template>
-
-                    <template x-if="order.payment.can_record_deposit">
-                        <form method="POST" x-bind:action="`${baseUrl}/${order.id}/pembayaran`" class="space-y-2">
-                            @csrf
-                            <input type="hidden" name="stage" value="dp">
-                            <p class="text-[11px] font-semibold text-gray-700"
-                               x-text="`DP yang akan dicatat: ${formatMoney(order.payment.deposit_amount)}`"></p>
-                            <button type="submit"
-                                    class="w-full rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-600">
-                                Catat DP diterima
-                            </button>
-                        </form>
-                    </template>
-
-                    <template x-if="order.payment.can_record_settlement">
-                        <form method="POST" x-bind:action="`${baseUrl}/${order.id}/pembayaran`" class="space-y-2">
-                            @csrf
-                            <input type="hidden" name="stage" value="pelunasan">
-                            <label class="block text-[11px] font-semibold text-gray-700">
-                                Metode pelunasan yang sudah diterima
-                                <select name="method" required
-                                        class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">
-                                    <option value="Tunai di toko">Tunai</option>
-                                    <option value="Transfer bank">Transfer (dikonfirmasi admin)</option>
-                                </select>
-                            </label>
-                            <p class="text-[11px] font-semibold text-gray-700"
-                               x-text="`Sisa yang akan dicatat: ${formatMoney(order.payment.balance)}`"></p>
-                            <button type="submit"
-                                    class="w-full rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-600">
-                                Catat pelunasan diterima
-                            </button>
-                        </form>
-                    </template>
-                </section>
-
-                <div class="rounded-2xl border border-brand-100 bg-brand-50 p-4">
-                    <div class="grid grid-cols-2 gap-4 text-xs">
-                        <div>
-                            <p class="font-semibold text-brand-600">Budget buket</p>
-                            <p class="mt-1 text-xl font-bold text-brand-600" x-text="order ? formatMoney(order.budget) : ''"></p>
-                        </div>
-                        <div>
-                            <p class="font-semibold text-gray-500">Total pesanan</p>
-                            <p class="mt-1 text-xl font-bold text-gray-800" x-text="order ? formatMoney(order.total) : ''"></p>
-                        </div>
-                    </div>
-                    <p class="mt-3 text-xs font-semibold text-gray-700" x-text="order && order.theme ? `Tema: ${order.theme}` : 'Tema belum ditentukan'"></p>
-                    <p class="mt-1 whitespace-pre-line text-xs text-gray-500" x-text="order && order.notes ? order.notes : 'Tidak ada catatan pelanggan.'"></p>
+                    <button type="button" @click="modalOpen = false" aria-label="Tutup detail"
+                            class="text-xl font-bold text-gray-400 hover:text-gray-700">✕</button>
                 </div>
 
-                <div x-show="order && order.is_custom" class="space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 class="text-sm font-bold">Komposisi buket</h4>
-                            <p class="text-[11px] text-gray-400">Total alokasi tidak boleh melebihi budget buket.</p>
+                <p x-show="loading" class="py-10 text-center text-sm text-gray-500">Memuat detail pesanan...</p>
+                <p x-show="errorMessage" x-text="errorMessage" role="alert"
+                   class="my-4 rounded-xl bg-red-50 p-3 text-sm text-red-700"></p>
+
+                <div x-show="order && !loading" class="space-y-5">
+                    <div class="grid grid-cols-1 gap-4 py-4 text-xs md:grid-cols-2">
+                        <div class="space-y-1">
+                            <p class="font-bold text-sm" x-text="order ? order.customer.name : ''"></p>
+                            <p class="text-gray-500" x-text="order ? order.customer.email : ''"></p>
+                            <p class="text-gray-500" x-text="order ? order.customer.phone : ''"></p>
+                            <p class="text-gray-500" x-text="order ? order.customer.address : ''"></p>
                         </div>
-                        <button type="button" @click="addCustomItem()"
-                                class="rounded-xl bg-brand-100 px-3 py-1.5 text-xs font-bold text-brand-600 hover:bg-brand-200">
-                            + Tambah item
-                        </button>
+                        <div class="space-y-1">
+                            <p class="font-bold text-sm" x-text="order ? order.type : ''"></p>
+                            <p class="text-gray-700" x-text="order ? order.location : ''"></p>
+                            <p class="text-gray-500" x-text="order ? formatDate(order.delivery_at) : ''"></p>
+                            <p class="text-gray-500" x-text="order ? `Status pesanan: ${order.status}` : ''"></p>
+                            <p class="text-gray-500" x-text="order ? `Pembayaran: ${order.payment_status}` : ''"></p>
+                            <p class="text-gray-500" x-show="order && order.payment"
+                               x-text="order && order.payment ? `${order.payment.method} · Dibayar ${formatMoney(order.payment.amount)} · Sisa ${formatMoney(order.payment.balance)}` : ''"></p>
+                        </div>
                     </div>
 
-                    <template x-if="customItems.length === 0">
-                        <p class="rounded-xl bg-gray-50 p-4 text-xs text-gray-500">Belum ada komposisi. Tambahkan item untuk menyimpannya.</p>
-                    </template>
+                    <div class="space-y-3 rounded-xl border border-gray-100 p-4">
+                        <label for="order-status" class="block text-xs font-semibold text-gray-700">Status pesanan</label>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="order-status" x-model="statusDraft"
+                                    class="min-w-52 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs">
+                                <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
+                                <option value="Diproses/Dibuat">Dibuat / Diproses</option>
+                                <option value="Siap Dikirim / Siap Diambil" :disabled="!order">Siap Dikirim / Siap Diambil</option>
+                                <option value="Selesai">Selesai</option>
+                            </select>
+                            <button type="button" @click="saveOrderStatus()" :disabled="savingStatus || !order"
+                                    class="rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                                <span x-text="savingStatus ? 'Menyimpan...' : 'Simpan status'"></span>
+                            </button>
+                        </div>
+                        <p x-show="statusSuccessMessage" x-text="statusSuccessMessage" role="status"
+                           class="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-700"></p>
+                    </div>
 
-                    <div class="space-y-2">
-                        <template x-for="(item, index) in customItems" :key="index">
-                            <div class="grid grid-cols-12 items-center gap-2 rounded-xl bg-gray-50 p-2.5 text-xs">
-                                <label class="col-span-5">
-                                    <span class="sr-only">Nama bunga atau material</span>
-                                    <input type="text" x-model="item.name" maxlength="150"
-                                           class="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 font-medium">
-                                </label>
-                                <label class="col-span-2">
-                                    <span class="sr-only">Jumlah</span>
-                                    <input type="number" x-model.number="item.qty" min="1" step="1"
-                                           class="w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-center">
-                                </label>
-                                <label class="col-span-3">
-                                    <span class="sr-only">Harga satuan</span>
-                                    <input type="number" x-model.number="item.unit_price" min="0" step="1000"
-                                           class="w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-right">
-                                </label>
-                                <div class="col-span-1 text-right font-semibold" x-text="formatMoney(Number(item.qty || 0) * Number(item.unit_price || 0))"></div>
-                                <div class="col-span-1 text-right">
-                                    <button type="button" @click="customItems.splice(index, 1)"
-                                            class="font-bold text-red-500 hover:text-red-700" aria-label="Hapus item">×</button>
-                                </div>
+                    <section x-show="order && order.payment && order.payment.is_cash"
+                             class="space-y-3 rounded-xl border border-gray-100 p-4">
+                        <div>
+                            <h4 class="text-xs font-bold text-gray-800">Pencatatan DP tunai di toko</h4>
+                            <p class="mt-1 text-[11px] text-gray-500">
+                                Catat transaksi setelah uang benar-benar diterima. DP ditetapkan 50% dari total produk; ongkir tetap terpisah.
+                            </p>
+                        </div>
+
+                        <template x-for="(payment, index) in order.payment.history" :key="`${payment.stage}-${index}`">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-[11px]">
+                                <span x-text="[payment.stage || 'Pembayaran', payment.method, payment.status, payment.recorded_by].filter(Boolean).join(' · ')"></span>
+                                <span class="font-semibold" x-text="formatMoney(payment.amount)"></span>
                             </div>
                         </template>
+
+                        <template x-if="order && order.id && order.payment && order.payment.can_record_deposit">
+                            <form method="POST" :action="`${baseUrl}/${order.id}/pembayaran`" class="space-y-2">
+                                @csrf
+                                <input type="hidden" name="stage" value="dp">
+                                <p class="text-[11px] font-semibold text-gray-700"
+                                   x-text="`DP yang akan dicatat: ${formatMoney(order.payment.deposit_amount)}`"></p>
+                                <button type="submit"
+                                        class="w-full rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-600">
+                                    Catat DP diterima
+                                </button>
+                            </form>
+                        </template>
+
+                        <template x-if="order && order.id && order.payment && order.payment.can_record_settlement">
+                            <form method="POST" :action="`${baseUrl}/${order.id}/pembayaran`" class="space-y-2">
+                                @csrf
+                                <input type="hidden" name="stage" value="pelunasan">
+                                <label class="block text-[11px] font-semibold text-gray-700">
+                                    Metode pelunasan yang sudah diterima
+                                    <select name="method" required
+                                            class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">
+                                        <option value="Tunai di toko">Tunai</option>
+                                        <option value="Transfer bank">Transfer (dikonfirmasi admin)</option>
+                                    </select>
+                                </label>
+                                <p class="text-[11px] font-semibold text-gray-700"
+                                   x-text="`Sisa yang akan dicatat: ${formatMoney(order.payment.balance)}`"></p>
+                                <button type="submit"
+                                        class="w-full rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-600">
+                                    Catat pelunasan diterima
+                                </button>
+                            </form>
+                        </template>
+                    </section>
+
+                    <div class="rounded-2xl border border-brand-100 bg-brand-50 p-4">
+                        <div class="grid grid-cols-2 gap-4 text-xs">
+                            <div>
+                                <p class="font-semibold text-brand-600">Budget buket</p>
+                                <p class="mt-1 text-xl font-bold text-brand-600" x-text="order ? formatMoney(order.budget) : ''"></p>
+                            </div>
+                            <div>
+                                <p class="font-semibold text-gray-500">Total pesanan</p>
+                                <p class="mt-1 text-xl font-bold text-gray-800" x-text="order ? formatMoney(order.total) : ''"></p>
+                            </div>
+                        </div>
+                        <p class="mt-3 text-xs font-semibold text-gray-700" x-text="order && order.theme ? `Tema: ${order.theme}` : 'Tema belum ditentukan'"></p>
+                        <p class="mt-1 whitespace-pre-line text-xs text-gray-500" x-text="order && order.notes ? order.notes : 'Tidak ada catatan pelanggan.'"></p>
                     </div>
 
-                    <div class="flex items-center justify-between rounded-2xl bg-emerald-50 p-4">
-                        <span class="text-xs font-bold text-emerald-800">Total alokasi komposisi</span>
-                        <span class="text-lg font-bold text-emerald-700" x-text="formatMoney(totalCustomAllocation())"></span>
-                    </div>
-                    <p x-show="successMessage" x-text="successMessage" role="status"
-                       class="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-700"></p>
-                    <button type="button" @click="saveComposition()" :disabled="savingComposition"
-                            class="rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-                        <span x-text="savingComposition ? 'Menyimpan...' : 'Simpan komposisi'"></span>
-                    </button>
-                </div>
+                    <div x-show="order && order.is_custom" class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-bold">Komposisi buket</h4>
+                                <p class="text-[11px] text-gray-400">Total alokasi tidak boleh melebihi budget buket.</p>
+                            </div>
+                            <button type="button" @click="addCustomItem()"
+                                    class="rounded-xl bg-brand-100 px-3 py-1.5 text-xs font-bold text-brand-600 hover:bg-brand-200">
+                                + Tambah item
+                            </button>
+                        </div>
 
-                <div x-show="order && !order.is_custom" class="rounded-xl bg-gray-50 p-4 text-xs text-gray-500">
-                    Komposisi hanya dapat dikelola untuk pesanan custom.
+                        <template x-if="customItems.length === 0">
+                            <p class="rounded-xl bg-gray-50 p-4 text-xs text-gray-500">Belum ada komposisi. Tambahkan item untuk menyimpannya.</p>
+                        </template>
+
+                        <div class="space-y-2">
+                            <template x-for="(item, index) in customItems" :key="index">
+                                <div class="grid grid-cols-12 items-center gap-2 rounded-xl bg-gray-50 p-2.5 text-xs">
+                                    <label class="col-span-5">
+                                        <span class="sr-only">Nama bunga atau material</span>
+                                        <input type="text" x-model="item.name" maxlength="150"
+                                               class="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 font-medium">
+                                    </label>
+                                    <label class="col-span-2">
+                                        <span class="sr-only">Jumlah</span>
+                                        <input type="number" x-model.number="item.qty" min="1" step="1"
+                                               class="w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-center">
+                                    </label>
+                                    <label class="col-span-3">
+                                        <span class="sr-only">Harga satuan</span>
+                                        <input type="number" x-model.number="item.unit_price" min="0" step="1000"
+                                               class="w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-right">
+                                    </label>
+                                    <div class="col-span-1 text-right font-semibold" x-text="formatMoney(Number(item.qty || 0) * Number(item.unit_price || 0))"></div>
+                                    <div class="col-span-1 text-right">
+                                        <button type="button" @click="customItems.splice(index, 1)"
+                                                class="font-bold text-red-500 hover:text-red-700" aria-label="Hapus item">×</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="flex items-center justify-between rounded-2xl bg-emerald-50 p-4">
+                            <span class="text-xs font-bold text-emerald-800">Total alokasi komposisi</span>
+                            <span class="text-lg font-bold text-emerald-700" x-text="formatMoney(totalCustomAllocation())"></span>
+                        </div>
+                        <p x-show="successMessage" x-text="successMessage" role="status"
+                           class="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-700"></p>
+                        <button type="button" @click="saveComposition()" :disabled="savingComposition"
+                                class="rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                            <span x-text="savingComposition ? 'Menyimpan...' : 'Simpan komposisi'"></span>
+                        </button>
+                    </div>
+
+                    <div x-show="order && !order.is_custom" class="rounded-xl bg-gray-50 p-4 text-xs text-gray-500">
+                        Komposisi hanya dapat dikelola untuk pesanan custom.
+                    </div>
                 </div>
-            </div>
-        </section>
-    </div>
+            </section>
+        </div>
+    </template>
 </div>
 @endsection
 

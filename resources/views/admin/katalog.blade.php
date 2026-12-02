@@ -120,127 +120,129 @@
         </div>
     </div>
 
-    <div x-show="modalProductOpen" x-cloak @keydown.escape.window="modalProductOpen = false"
-         @click.self="modalProductOpen = false"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-        <form @submit.prevent="saveProduct"
-              class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl md:p-8">
-            <div class="flex items-start justify-between border-b pb-4">
-                <div>
-                    <span class="text-[11px] font-bold uppercase text-brand-500">Katalog produk</span>
-                    <h3 class="text-xl font-bold text-gray-900" x-text="editingProduct.id ? 'Edit produk' : 'Tambah produk baru'"></h3>
-                    <p class="text-xs text-gray-500">Perbarui detail buket yang tampil di katalog.</p>
-                </div>
-                <button type="button" @click="modalProductOpen = false" aria-label="Tutup form"
-                        class="text-xl font-bold text-gray-400 hover:text-gray-700">✕</button>
-            </div>
-
-            <p x-show="formError" x-text="formError" role="alert"
-               class="mt-4 rounded-xl bg-red-50 p-3 text-xs text-red-700"></p>
-
-            <div class="grid grid-cols-1 gap-6 py-5 text-xs md:grid-cols-12">
-                <div class="space-y-3 md:col-span-5">
-                    <p class="font-bold text-gray-700">Foto produk</p>
-                    <div class="flex h-56 items-center justify-center overflow-hidden rounded-2xl border border-pink-100 bg-pink-50 text-sm text-brand-500">
-                        <template x-if="previewUrl">
-                            <img :src="previewUrl" alt="Preview foto produk" class="h-full w-full object-cover">
-                        </template>
-                        <span x-show="!previewUrl">Preview Foto</span>
+    <template x-teleport="body">
+        <div x-show="modalProductOpen" x-cloak @keydown.escape.window="modalProductOpen = false"
+             @click.self="modalProductOpen = false"
+             class="fixed inset-0 z-50 flex h-screen w-screen items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+            <form @submit.prevent="saveProduct"
+                  class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl md:p-8">
+                <div class="flex items-start justify-between border-b pb-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase text-brand-500">Katalog produk</span>
+                        <h3 class="text-xl font-bold text-gray-900" x-text="editingProduct.id ? 'Edit produk' : 'Tambah produk baru'"></h3>
+                        <p class="text-xs text-gray-500">Perbarui detail buket yang tampil di katalog.</p>
                     </div>
-                    <label class="block cursor-pointer rounded-xl border-2 border-dashed border-brand-200 p-3 text-center hover:bg-brand-50/50">
-                        <span class="block font-bold text-brand-600">Unggah / ganti foto</span>
-                        <span class="text-[10px] text-gray-400">JPG, PNG, WEBP · maks. 5 MB</span>
-                        <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                               @change="handlePhotoChange($event)" class="sr-only">
-                    </label>
+                    <button type="button" @click="modalProductOpen = false" aria-label="Tutup form"
+                            class="text-xl font-bold text-gray-400 hover:text-gray-700">✕</button>
                 </div>
 
-                <div class="space-y-3.5 md:col-span-7">
-                    <div>
-                        <label for="product-name" class="mb-1 block font-bold text-gray-700">Nama produk *</label>
-                        <input id="product-name" type="text" x-model="editingProduct.name" maxlength="255" required
-                               class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 font-medium">
+                <p x-show="formError" x-text="formError" role="alert"
+                   class="mt-4 rounded-xl bg-red-50 p-3 text-xs text-red-700"></p>
+
+                <div class="grid grid-cols-1 gap-6 py-5 text-xs md:grid-cols-12">
+                    <div class="space-y-3 md:col-span-5">
+                        <p class="font-bold text-gray-700">Foto produk</p>
+                        <div class="flex h-56 items-center justify-center overflow-hidden rounded-2xl border border-pink-100 bg-pink-50 text-sm text-brand-500">
+                            <template x-if="previewUrl">
+                                <img :src="previewUrl" alt="Preview foto produk" class="h-full w-full object-cover">
+                            </template>
+                            <span x-show="!previewUrl">Preview Foto</span>
+                        </div>
+                        <label class="block cursor-pointer rounded-xl border-2 border-dashed border-brand-200 p-3 text-center hover:bg-brand-50/50">
+                            <span class="block font-bold text-brand-600">Unggah / ganti foto</span>
+                            <span class="text-[10px] text-gray-400">JPG, PNG, WEBP · maks. 5 MB</span>
+                            <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                   @change="handlePhotoChange($event)" class="sr-only">
+                        </label>
                     </div>
-                    <div>
-                        <label for="product-price" class="mb-1 block font-bold text-gray-700"
-                               x-text="editingProduct.type === 'Custom' ? 'Harga mulai dari (Rp) *' : 'Harga (Rp) *'"></label>
-                        <input id="product-price" type="number" x-model.number="editingProduct.price"
-                               :min="editingProduct.type === 'Custom' ? 50000 : 0"
-                               step="1000" required
-                               class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 font-medium">
-                        <p x-show="editingProduct.type === 'Custom'" class="mt-1 text-[10px] text-gray-400">
-                            Harga awal Custom Bouquet minimal Rp50.000.
-                        </p>
-                    </div>
-                    <div x-show="editingProduct.type !== 'Custom'">
-                        <label for="product-category" class="mb-1 block font-bold text-gray-700">Kategori *</label>
-                        <select id="product-category" x-model="editingProduct.category"
-                                :required="editingProduct.type !== 'Custom'"
-                                class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
-                            <option value="">Pilih kategori</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category }}">{{ $category }}</option>
-                            @endforeach
-                            @if ($categories->isEmpty())
-                                <option value="Fresh Flowers">Fresh Flowers</option>
-                                <option value="Artificial Flowers">Artificial Flowers</option>
-                                <option value="Bouquet Snack">Bouquet Snack</option>
-                                <option value="Graduation">Graduation</option>
-                                <option value="Hot Air Balon">Hot Air Balon</option>
-                            @endif
-                        </select>
-                    </div>
-                    <div>
-                        <span class="mb-1 block font-bold text-gray-700">Tipe produk *</span>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" @click="setProductType('Ready-stock')"
-                                    :class="editingProduct.type === 'Ready-stock' ? 'border-brand-500 bg-brand-50 font-bold text-brand-700' : 'border-gray-200'"
-                                    class="rounded-xl border py-2 text-center">Ready-stock</button>
-                            <button type="button" @click="setProductType('Custom')"
-                                    :class="editingProduct.type === 'Custom' ? 'border-brand-500 bg-brand-50 font-bold text-brand-700' : 'border-gray-200'"
-                                    class="rounded-xl border py-2 text-center">Custom</button>
+
+                    <div class="space-y-3.5 md:col-span-7">
+                        <div>
+                            <label for="product-name" class="mb-1 block font-bold text-gray-700">Nama produk *</label>
+                            <input id="product-name" type="text" x-model="editingProduct.name" maxlength="255" required
+                                   class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 font-medium">
+                        </div>
+                        <div>
+                            <label for="product-price" class="mb-1 block font-bold text-gray-700"
+                                   x-text="editingProduct.type === 'Custom' ? 'Harga mulai dari (Rp) *' : 'Harga (Rp) *'"></label>
+                            <input id="product-price" type="number" x-model.number="editingProduct.price"
+                                   :min="editingProduct.type === 'Custom' ? 50000 : 0"
+                                   step="1000" required
+                                   class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 font-medium">
+                            <p x-show="editingProduct.type === 'Custom'" class="mt-1 text-[10px] text-gray-400">
+                                Harga awal Custom Bouquet minimal Rp50.000.
+                            </p>
+                        </div>
+                        <div x-show="editingProduct.type !== 'Custom'">
+                            <label for="product-category" class="mb-1 block font-bold text-gray-700">Kategori *</label>
+                            <select id="product-category" x-model="editingProduct.category"
+                                    :required="editingProduct.type !== 'Custom'"
+                                    class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5">
+                                <option value="">Pilih kategori</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category }}">{{ $category }}</option>
+                                @endforeach
+                                @if ($categories->isEmpty())
+                                    <option value="Fresh Flowers">Fresh Flowers</option>
+                                    <option value="Artificial Flowers">Artificial Flowers</option>
+                                    <option value="Bouquet Snack">Bouquet Snack</option>
+                                    <option value="Graduation">Graduation</option>
+                                    <option value="Hot Air Balon">Hot Air Balon</option>
+                                @endif
+                            </select>
+                        </div>
+                        <div>
+                            <span class="mb-1 block font-bold text-gray-700">Tipe produk *</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" @click="setProductType('Ready-stock')"
+                                        :class="editingProduct.type === 'Ready-stock' ? 'border-brand-500 bg-brand-50 font-bold text-brand-700' : 'border-gray-200'"
+                                        class="rounded-xl border py-2 text-center">Ready-stock</button>
+                                <button type="button" @click="setProductType('Custom')"
+                                        :class="editingProduct.type === 'Custom' ? 'border-brand-500 bg-brand-50 font-bold text-brand-700' : 'border-gray-200'"
+                                        class="rounded-xl border py-2 text-center">Custom</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="product-stock" class="mb-1 block font-bold text-gray-700">Jumlah stok</label>
+                            <input id="product-stock" type="number" x-model.number="editingProduct.stock"
+                                   min="0" step="1" required
+                                   class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5">
+                        </div>
+                        <div>
+                            <label for="product-description" class="mb-1 block font-bold text-gray-700">Deskripsi singkat</label>
+                            <textarea id="product-description" rows="2" x-model="editingProduct.description" maxlength="2000"
+                                      class="w-full rounded-xl border border-gray-200 px-3.5 py-2"></textarea>
                         </div>
                     </div>
-                    <div>
-                        <label for="product-stock" class="mb-1 block font-bold text-gray-700">Jumlah stok</label>
-                        <input id="product-stock" type="number" x-model.number="editingProduct.stock"
-                               min="0" step="1" required
-                               class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5">
-                    </div>
-                    <div>
-                        <label for="product-description" class="mb-1 block font-bold text-gray-700">Deskripsi singkat</label>
-                        <textarea id="product-description" rows="2" x-model="editingProduct.description" maxlength="2000"
-                                  class="w-full rounded-xl border border-gray-200 px-3.5 py-2"></textarea>
-                    </div>
                 </div>
-            </div>
 
-            <div class="flex items-center justify-between rounded-2xl bg-brand-50 p-4">
-                <div>
-                    <p class="text-xs font-bold text-gray-900">Tersedia di katalog</p>
-                    <p class="text-[11px] text-gray-500">Atur apakah produk dapat dipilih pelanggan.</p>
+                <div class="flex items-center justify-between rounded-2xl bg-brand-50 p-4">
+                    <div>
+                        <p class="text-xs font-bold text-gray-900">Tersedia di katalog</p>
+                        <p class="text-[11px] text-gray-500">Atur apakah produk dapat dipilih pelanggan.</p>
+                    </div>
+                    <button type="button" @click="editingProduct.available = !editingProduct.available"
+                            :class="editingProduct.available ? 'bg-brand-500' : 'bg-gray-300'"
+                            :aria-pressed="editingProduct.available"
+                            class="relative h-6 w-11 rounded-full transition">
+                        <span :class="editingProduct.available ? 'translate-x-6' : 'translate-x-1'"
+                              class="absolute left-0 top-1 h-4 w-4 rounded-full bg-white transition"></span>
+                    </button>
                 </div>
-                <button type="button" @click="editingProduct.available = !editingProduct.available"
-                        :class="editingProduct.available ? 'bg-brand-500' : 'bg-gray-300'"
-                        :aria-pressed="editingProduct.available"
-                        class="relative h-6 w-11 rounded-full transition">
-                    <span :class="editingProduct.available ? 'translate-x-6' : 'translate-x-1'"
-                          class="absolute left-0 top-1 h-4 w-4 rounded-full bg-white transition"></span>
-                </button>
-            </div>
 
-            <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-                <span class="text-[11px] text-gray-400">* Kolom wajib diisi</span>
-                <div class="flex gap-3">
-                    <button type="button" @click="modalProductOpen = false"
-                            class="rounded-xl border border-gray-200 px-5 py-2.5 text-xs font-semibold">Batal</button>
-                    <button type="submit" :disabled="saving"
-                            class="rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
-                            x-text="saving ? 'Menyimpan...' : '✓ Simpan produk'"></button>
+                <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-[11px] text-gray-400">* Kolom wajib diisi</span>
+                    <div class="flex gap-3">
+                        <button type="button" @click="modalProductOpen = false"
+                                class="rounded-xl border border-gray-200 px-5 py-2.5 text-xs font-semibold">Batal</button>
+                        <button type="submit" :disabled="saving"
+                                class="rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+                                x-text="saving ? 'Menyimpan...' : '✓ Simpan produk'"></button>
+                    </div>
                 </div>
-            </div>
-        </form>
-    </div>
+            </form>
+        </div>
+    </template>
 </div>
 @endsection
 

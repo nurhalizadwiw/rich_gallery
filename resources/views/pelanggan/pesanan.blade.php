@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pesan {{ $produk->nama_produk }} - Rich Gallery</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 28px 16px; background: #fdf2f6; color: #1f2937; font-family: Arial, sans-serif; }
@@ -13,14 +14,65 @@
         .price { color: #c93664; font-size: 20px; font-weight: bold; }
         form { display: grid; gap: 16px; margin-top: 24px; }
         label { display: grid; gap: 7px; font-weight: bold; }
-        input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+        input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; background: #fff; }
+        input.flatpickr-input[readonly] { background: #fff; cursor: pointer; }
         .time-preview { display: block; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #f9fafb; font-weight: normal; }
         textarea { min-height: 90px; resize: vertical; }
         .field-error { color: #b91c1c; font-size: 13px; font-weight: normal; }
+        .quota-ok { color: #15803d; font-size: 13px; font-weight: normal; }
+        .quota-full { color: #b91c1c; font-size: 13px; font-weight: bold; }
         .hint { margin: 0; color: #64748b; font-size: 13px; line-height: 1.5; }
         button { border: 0; border-radius: 24px; padding: 13px 18px; background: #c93664; color: #fff; font-size: 15px; font-weight: bold; cursor: pointer; }
         button:hover { background: #a3264d; }
         .back { display: inline-block; margin-bottom: 20px; color: #c93664; text-decoration: none; font-weight: bold; }
+
+        /* Tampilan modern popup kalender & jam Flatpickr */
+        .flatpickr-calendar {
+            border: 1px solid #fbcfe8;
+            border-radius: 16px;
+            box-shadow: 0 14px 30px rgba(201, 54, 100, 0.14);
+            font-family: Arial, sans-serif;
+            padding: 6px;
+        }
+        .flatpickr-months .flatpickr-month,
+        .flatpickr-current-month .flatpickr-monthDropdown-months,
+        .flatpickr-current-month input.cur-year {
+            color: #1f2937;
+            font-weight: 700;
+        }
+        .flatpickr-day.selected,
+        .flatpickr-day.startRange,
+        .flatpickr-day.endRange,
+        .flatpickr-day.selected:hover,
+        .flatpickr-day.startRange:hover,
+        .flatpickr-day.endRange:hover {
+            background: #c93664;
+            border-color: #c93664;
+            color: #fff;
+        }
+        .flatpickr-day.today {
+            border-color: #f472b6;
+        }
+        .flatpickr-day.flatpickr-disabled,
+        .flatpickr-day.flatpickr-disabled:hover {
+            background: #fee2e2;
+            color: #b91c1c;
+            text-decoration: line-through;
+            opacity: 0.75;
+            cursor: not-allowed;
+        }
+        .flatpickr-time {
+            border-top: 1px solid #fce7ef !important;
+            margin-top: 6px;
+            padding-top: 4px;
+        }
+        .flatpickr-time input:hover,
+        .flatpickr-time input:focus,
+        .flatpickr-time .flatpickr-am-pm:hover,
+        .flatpickr-time .flatpickr-am-pm:focus {
+            background: #fdf2f6;
+        }
+
         @media (max-width: 550px) { main { padding: 20px; } }
     </style>
 </head>
@@ -34,7 +86,7 @@
             <span class="muted" style="font-size: 14px; font-weight: normal;">/ produk</span>
         </p>
 
-        <form method="POST" action="{{ route('pelanggan.pesanan.store', $produk) }}" enctype="multipart/form-data">
+        <form id="order-form" method="POST" action="{{ route('pelanggan.pesanan.store', $produk) }}" enctype="multipart/form-data">
             @csrf
 
             @if ($isCustom)
@@ -103,15 +155,16 @@
             <label>
                 Jadwal pengambilan atau pengantaran
                 <input
-                    type="datetime-local"
+                    type="text"
                     name="tgl_waktu_delivery_pickup"
                     id="jadwal-pesanan"
                     value="{{ old('tgl_waktu_delivery_pickup') }}"
+                    placeholder="Pilih tanggal dan jam"
                     required
                 >
                 @error('tgl_waktu_delivery_pickup') <span class="field-error">{{ $message }}</span> @enderror
+                <span class="hint" id="quota-status-text">Pilih tanggal dan jam saat pesanan akan diambil atau diantarkan.</span>
             </label>
-            <p class="hint">Pilih tanggal dan jam saat pesanan akan diambil atau diantarkan.</p>
 
             <label>
                 Metode pembayaran
@@ -148,7 +201,10 @@
         </form>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
     <script>
+        const orderForm = document.getElementById('order-form');
         const delivery = document.getElementById('metode-penyerahan');
         const payment = document.getElementById('metode-pembayaran');
         const proofField = document.getElementById('proof-field');
@@ -156,10 +212,16 @@
         const hint = document.getElementById('payment-hint');
         const orderTimePreview = document.getElementById('order-time-preview');
         const scheduleInput = document.getElementById('jadwal-pesanan');
+        const quotaStatusText = document.getElementById('quota-status-text');
+        const quotaEndpoint = @json(route('pelanggan.pesanan.kuota-tanggal'));
         const localDateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
             dateStyle: 'long',
             timeStyle: 'short',
         });
+
+        let quotaByDate = {};
+        let fullDates = new Set();
+        let picker = null;
 
         function updatePaymentOptions() {
             const isTransfer = payment.value === 'transfer';
@@ -172,21 +234,136 @@
                     : 'Bayar DP 50% di toko. Pelunasan dilakukan saat mengambil pesanan.';
         }
 
+        function getMinimumDate() {
+            const minimumTime = new Date(Date.now() + 60 * 1000);
+            minimumTime.setSeconds(0, 0);
+            return minimumTime;
+        }
+
         function updateOrderTime() {
             const currentTime = new Date();
             orderTimePreview.textContent = localDateTimeFormatter.format(currentTime);
 
-            const minimumTime = new Date(currentTime.getTime() + 60 * 1000);
-            minimumTime.setSeconds(0, 0);
-            const localMinimum = new Date(minimumTime.getTime() - minimumTime.getTimezoneOffset() * 60 * 1000);
-            scheduleInput.min = localMinimum.toISOString().slice(0, 16);
+            if (picker) {
+                picker.set('minDate', getMinimumDate());
+            }
         }
+
+        function renderQuotaHint() {
+            const fullList = Array.from(fullDates);
+            const val = scheduleInput.value;
+
+            if (!val) {
+                quotaStatusText.className = fullList.length ? 'quota-full' : 'hint';
+                quotaStatusText.textContent = fullList.length
+                    ? `Tanggal penuh bulan ini (terkunci): ${fullList.join(', ')}. Pilih tanggal lain.`
+                    : 'Pilih tanggal dan jam saat pesanan akan diambil atau diantarkan.';
+                return;
+            }
+
+            const dayPart = val.slice(0, 10);
+            const info = quotaByDate[dayPart];
+            if (!info) {
+                quotaStatusText.className = 'hint';
+                quotaStatusText.textContent = 'Pilih tanggal dan jam saat pesanan akan diambil atau diantarkan.';
+                return;
+            }
+
+            if (info.is_full) {
+                quotaStatusText.className = 'quota-full';
+                quotaStatusText.textContent = `Tanggal ${dayPart} sudah penuh (${info.used}/${info.limit} pesanan). Silakan pilih tanggal lain.`;
+            } else {
+                quotaStatusText.className = 'quota-ok';
+                quotaStatusText.textContent = `Tanggal ${dayPart} tersedia: sisa ${info.remaining} dari ${info.limit} kuota pesanan.`;
+            }
+        }
+
+        function applyDisabledDatesToPicker() {
+            if (!picker) return;
+            picker.set('disable', Array.from(fullDates));
+        }
+
+        async function fetchMonthQuota(yearMonth) {
+            if (!yearMonth) return;
+
+            try {
+                const response = await fetch(`${quotaEndpoint}?month=${encodeURIComponent(yearMonth)}`, {
+                    headers: { Accept: 'application/json' },
+                });
+                if (!response.ok) return;
+
+                const data = await response.json();
+                quotaByDate = data.dates || {};
+                fullDates = new Set(
+                    Object.values(quotaByDate)
+                        .filter((item) => Boolean(item.is_full))
+                        .map((item) => item.date)
+                );
+
+                applyDisabledDatesToPicker();
+                renderQuotaHint();
+            } catch (error) {
+                console.error('Gagal memuat kuota tanggal:', error);
+            }
+        }
+
+        picker = flatpickr(scheduleInput, {
+            locale: 'id',
+            enableTime: true,
+            time_24hr: true,
+            minuteIncrement: 5,
+            dateFormat: 'Y-m-d\\TH:i',
+            minDate: getMinimumDate(),
+            onMonthChange(_selectedDates, _dateStr, instance) {
+                const year = instance.currentYear;
+                const month = String(instance.currentMonth + 1).padStart(2, '0');
+                fetchMonthQuota(`${year}-${month}`);
+            },
+            onYearChange(_selectedDates, _dateStr, instance) {
+                const year = instance.currentYear;
+                const month = String(instance.currentMonth + 1).padStart(2, '0');
+                fetchMonthQuota(`${year}-${month}`);
+            },
+            async onChange(_selectedDates, dateStr) {
+                if (!dateStr) {
+                    renderQuotaHint();
+                    return;
+                }
+
+                await fetchMonthQuota(dateStr.slice(0, 7));
+
+                const dayPart = dateStr.slice(0, 10);
+                if (fullDates.has(dayPart)) {
+                    picker.clear();
+                    renderQuotaHint();
+                    alert(`Kuota pesanan pada tanggal ${dayPart} sudah penuh. Silakan pilih tanggal lain.`);
+                }
+            },
+        });
+
+        orderForm.addEventListener('submit', async (event) => {
+            const val = scheduleInput.value;
+            if (!val) return;
+
+            const dayPart = val.slice(0, 10);
+            await fetchMonthQuota(val.slice(0, 7));
+
+            if (fullDates.has(dayPart)) {
+                event.preventDefault();
+                picker.clear();
+                renderQuotaHint();
+                alert(`Kuota pesanan pada tanggal ${dayPart} sudah penuh. Silakan pilih tanggal lain.`);
+            }
+        });
 
         delivery.addEventListener('change', updatePaymentOptions);
         payment.addEventListener('change', updatePaymentOptions);
         updatePaymentOptions();
         updateOrderTime();
         window.setInterval(updateOrderTime, 30000);
+
+        const initialMonth = (scheduleInput.value || new Date().toISOString()).slice(0, 7);
+        fetchMonthQuota(initialMonth);
     </script>
 </body>
 </html>

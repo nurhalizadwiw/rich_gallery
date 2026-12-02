@@ -26,13 +26,12 @@
 
     <!-- Sidebar Footer -->
     <div class="space-y-3 pt-6 border-t border-pink-400/40">
-        <a href="#" class="flex items-center gap-2 text-xs text-pink-100 hover:text-white px-2">Pusat bantuan</a>
-        <a href="{{ url('/') }}" class="flex items-center gap-2 text-xs text-pink-100 hover:text-white px-2">Lihat storefront</a>
+        <a href="{{ route('pelanggan.produk.index') }}" class="flex items-center gap-2 text-xs text-pink-100 hover:text-white px-2">Lihat storefront</a>
         <form method="POST" action="{{ route('admin.logout') }}">
             @csrf
             <button type="submit" class="px-2 text-xs text-pink-100 hover:text-white">Keluar</button>
         </form>
-        <div class="bg-white rounded-xl p-3 text-gray-800">
+        <div class="bg-white rounded-xl p-3 text-gray-800 space-y-2">
             <p class="text-xs font-bold">Jl. Olahraga No. 27 (Sport Center), Karanganyar, Indramayu</p>
             <p class="text-[11px] text-gray-500">Buka 09.00 – 18.00 WIB</p>
         </div>
