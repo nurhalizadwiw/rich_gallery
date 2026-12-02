@@ -10,10 +10,12 @@ class KomposisiBuket extends Model
     use HasFactory;
 
     protected $table = 'komposisi_buket';
+
     protected $primaryKey = 'id_komposisi';
 
     protected $fillable = [
         'id_pesanan',
+        'id_produk',
         'jenis_bunga_material',
         'jumlah',
         'alokasi_unit',
